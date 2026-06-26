@@ -1,0 +1,1972 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>三国杀 - HTML版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', 'SimHei', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #f0e6d2;
+            overflow-x: hidden;
+        }
+
+        .game-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 10px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .game-header {
+            text-align: center;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            margin-bottom: 10px;
+            border: 2px solid #c9a227;
+        }
+
+        .game-header h1 {
+            color: #c9a227;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+            font-size: 2.2em;
+            margin-bottom: 5px;
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            font-size: 0.95em;
+        }
+
+        .game-info span {
+            background: rgba(201, 162, 39, 0.2);
+            padding: 3px 10px;
+            border-radius: 15px;
+            border: 1px solid #c9a227;
+        }
+
+        .game-main {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 15px;
+            margin-bottom: 10px;
+        }
+
+        .battlefield {
+            background: rgba(0, 0, 0, 0.25);
+            border-radius: 15px;
+            padding: 15px;
+            border: 2px solid #8b4513;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .players-row {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .player-card {
+            width: 160px;
+            background: linear-gradient(145deg, #2d2d44 0%, #1e1e30 100%);
+            border-radius: 12px;
+            padding: 10px;
+            border: 3px solid #555;
+            position: relative;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .player-card.active {
+            border-color: #c9a227;
+            box-shadow: 0 0 20px rgba(201, 162, 39, 0.6);
+            transform: scale(1.05);
+        }
+
+        .player-card.dead {
+            opacity: 0.5;
+            filter: grayscale(100%);
+        }
+
+        .player-card.targetable {
+            border-color: #ff4444;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 5px rgba(255, 68, 68, 0.5); }
+            50% { box-shadow: 0 0 20px rgba(255, 68, 68, 0.9); }
+        }
+
+        .player-role {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7em;
+            font-weight: bold;
+            border: 2px solid #fff;
+        }
+
+        .role-zhu { background: #e74c3c; }
+        .role-zhong { background: #3498db; }
+        .role-fan { background: #2ecc71; }
+        .role-nei { background: #9b59b6; }
+
+        .player-identity-hidden .player-role {
+            background: #555;
+        }
+
+        .player-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            margin: 0 auto 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8em;
+            background: linear-gradient(145deg, #8b4513, #654321);
+            border: 2px solid #c9a227;
+        }
+
+        .player-name {
+            text-align: center;
+            font-weight: bold;
+            color: #c9a227;
+            margin-bottom: 5px;
+            font-size: 0.95em;
+        }
+
+        .player-hp {
+            display: flex;
+            justify-content: center;
+            gap: 3px;
+            margin-bottom: 8px;
+        }
+
+        .hp-heart {
+            width: 14px;
+            height: 14px;
+            background: #e74c3c;
+            transform: rotate(45deg);
+            border-radius: 2px;
+        }
+
+        .hp-heart.lost {
+            background: #444;
+        }
+
+        .player-equips {
+            min-height: 22px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 3px;
+            justify-content: center;
+            margin-bottom: 5px;
+        }
+
+        .equip-tag {
+            font-size: 0.65em;
+            background: rgba(201, 162, 39, 0.3);
+            padding: 2px 5px;
+            border-radius: 4px;
+            border: 1px solid #c9a227;
+        }
+
+        .player-hand-count {
+            text-align: center;
+            font-size: 0.8em;
+            color: #aaa;
+        }
+
+        .log-panel {
+            background: rgba(0, 0, 0, 0.35);
+            border-radius: 15px;
+            padding: 15px;
+            border: 2px solid #8b4513;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .log-panel h3 {
+            color: #c9a227;
+            margin-bottom: 10px;
+            text-align: center;
+            border-bottom: 1px solid #8b4513;
+            padding-bottom: 8px;
+        }
+
+        .log-content {
+            flex: 1;
+            overflow-y: auto;
+            max-height: 400px;
+            font-size: 0.85em;
+            line-height: 1.6;
+        }
+
+        .log-entry {
+            margin-bottom: 5px;
+            padding: 4px 6px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .log-entry.system { color: #f39c12; }
+        .log-entry.attack { color: #e74c3c; }
+        .log-entry.heal { color: #2ecc71; }
+        .log-entry.card { color: #3498db; }
+        .log-entry.death { color: #9b59b6; font-weight: bold; }
+
+        .player-area {
+            background: rgba(0, 0, 0, 0.35);
+            border-radius: 15px;
+            padding: 15px;
+            border: 2px solid #c9a227;
+        }
+
+        .player-area h3 {
+            color: #c9a227;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .hand-cards {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            min-height: 110px;
+        }
+
+        .card {
+            width: 80px;
+            height: 110px;
+            background: linear-gradient(145deg, #f5f5dc 0%, #e8dcc8 100%);
+            border-radius: 8px;
+            border: 2px solid #8b4513;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 5px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: #333;
+            position: relative;
+            user-select: none;
+        }
+
+        .card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        .card.selected {
+            border-color: #c9a227;
+            box-shadow: 0 0 15px rgba(201, 162, 39, 0.8);
+            transform: translateY(-15px);
+        }
+
+        .card.unplayable {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .card-suit {
+            font-size: 1.3em;
+            align-self: flex-start;
+        }
+
+        .card-name {
+            font-weight: bold;
+            font-size: 1em;
+            color: #8b0000;
+            text-align: center;
+        }
+
+        .card-type {
+            font-size: 0.7em;
+            color: #555;
+            align-self: flex-end;
+        }
+
+        .suit-hearts, .suit-diamonds { color: #e74c3c; }
+        .suit-spades, .suit-clubs { color: #333; }
+
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: inherit;
+        }
+
+        .btn-primary {
+            background: linear-gradient(145deg, #c9a227, #a88420);
+            color: #1a1a2e;
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(145deg, #ddc03a, #c9a227);
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: linear-gradient(145deg, #e74c3c, #c0392b);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: linear-gradient(145deg, #ff6b5b, #e74c3c);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(145deg, #555, #333);
+            color: #f0e6d2;
+        }
+
+        .btn-secondary:hover {
+            background: linear-gradient(145deg, #666, #444);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal {
+            background: linear-gradient(145deg, #2d2d44 0%, #1e1e30 100%);
+            border: 3px solid #c9a227;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+        }
+
+        .modal h2 {
+            color: #c9a227;
+            margin-bottom: 20px;
+        }
+
+        .modal p {
+            margin-bottom: 15px;
+            line-height: 1.6;
+        }
+
+        .modal .role-list {
+            text-align: left;
+            margin: 15px 0;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+        }
+
+        .modal .role-list li {
+            margin-bottom: 8px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .phase-indicator {
+            text-align: center;
+            padding: 8px;
+            background: rgba(201, 162, 39, 0.2);
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border: 1px solid #c9a227;
+            font-weight: bold;
+        }
+
+        .judgment-area {
+            min-height: 40px;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+
+        .judgment-card {
+            width: 60px;
+            height: 80px;
+            background: linear-gradient(145deg, #333, #111);
+            border: 1px dashed #c9a227;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7em;
+            color: #c9a227;
+        }
+
+        @media (max-width: 900px) {
+            .game-main {
+                grid-template-columns: 1fr;
+            }
+            .player-card {
+                width: 130px;
+            }
+            .card {
+                width: 70px;
+                height: 95px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <h1>⚔️ 三国杀 HTML版 ⚔️</h1>
+            <div class="game-info">
+                <span id="roundInfo">回合: 1</span>
+                <span id="phaseInfo">阶段: 等待开始</span>
+                <span id="deckInfo">牌堆: 0</span>
+            </div>
+        </div>
+
+        <div class="game-main">
+            <div class="battlefield">
+                <div class="phase-indicator" id="phaseIndicator">点击"开始游戏"进入战场</div>
+                <div class="judgment-area" id="judgmentArea"></div>
+                <div class="players-row" id="playersRow"></div>
+            </div>
+
+            <div class="log-panel">
+                <h3>📜 战斗日志</h3>
+                <div class="log-content" id="logContent"></div>
+            </div>
+        </div>
+
+        <div class="player-area">
+            <h3>🎴 你的手牌</h3>
+            <div class="hand-cards" id="handCards"></div>
+            <div class="action-buttons" id="actionButtons">
+                <button class="btn btn-primary" onclick="game.startGame()">开始游戏</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay hidden" id="startModal">
+        <div class="modal">
+            <h2>🎮 欢迎来到三国杀</h2>
+            <p>这是一个纯HTML/JavaScript实现的三国杀简化版。</p>
+            <ul class="role-list">
+                <li><strong style="color:#e74c3c">主公</strong>：消灭所有反贼和内奸</li>
+                <li><strong style="color:#3498db">忠臣</strong>：保护主公，击败反贼和内奸</li>
+                <li><strong style="color:#2ecc71">反贼</strong>：击败主公</li>
+                <li><strong style="color:#9b59b6">内奸</strong>：最后存活获胜</li>
+            </ul>
+            <p>你是主公，另外三名玩家为电脑控制。点击"开始游戏"即可进入战场！</p>
+            <button class="btn btn-primary" onclick="game.startGame()">开始游戏</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay hidden" id="gameOverModal">
+        <div class="modal">
+            <h2 id="gameOverTitle">游戏结束</h2>
+            <p id="gameOverText"></p>
+            <button class="btn btn-primary" onclick="game.restartGame()">再来一局</button>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 游戏常量与数据 ====================
+        const SUITS = {
+            HEARTS: { name: '红桃', symbol: '♥', color: 'hearts' },
+            DIAMONDS: { name: '方片', symbol: '♦', color: 'diamonds' },
+            SPADES: { name: '黑桃', symbol: '♠', color: 'spades' },
+            CLUBS: { name: '梅花', symbol: '♣', color: 'clubs' }
+        };
+
+        const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+
+        const CARD_TYPES = {
+            SHA: { name: '杀', type: 'basic', desc: '对一名角色造成1点伤害', emoji: '⚔️' },
+            SHAN: { name: '闪', type: 'basic', desc: '抵消一张杀', emoji: '🛡️' },
+            TAO: { name: '桃', type: 'basic', desc: '回复1点体力', emoji: '🍑' },
+            JIU: { name: '酒', type: 'basic', desc: '本回合下一张杀伤害+1', emoji: '🍶' },
+            JUEDOU: { name: '决斗', type: 'trick', desc: '与一名角色轮流出杀，先不出者受伤', emoji: '⚡' },
+            GUOCHAI: { name: '过河拆桥', type: 'trick', desc: '弃置一名角色区域内的一张牌', emoji: '🌉' },
+            SHUNSHOU: { name: '顺手牵羊', type: 'trick', desc: '获得一名角色区域内的一张牌', emoji: '🤏' },
+            WUZHONG: { name: '无中生有', type: 'trick', desc: '摸两张牌', emoji: '✨' },
+            NANMAN: { name: '南蛮入侵', type: 'trick', desc: '所有其他角色需出杀，否则受伤', emoji: '🐘' },
+            WANJIAN: { name: '万箭齐发', type: 'trick', desc: '所有其他角色需出闪，否则受伤', emoji: '🏹' },
+            TAOYUAN: { name: '桃园结义', type: 'trick', desc: '所有角色回复1点体力', emoji: '🌸' },
+            WUGU: { name: '五谷丰登', type: 'trick', desc: '所有角色各摸一张牌', emoji: '🌾' },
+            LEBU: { name: '乐不思蜀', type: 'delay', desc: '判定不为红桃则跳过出牌阶段', emoji: '🎭' },
+            SHANDIAN: { name: '闪电', type: 'delay', desc: '判定为黑桃2-9则受到3点伤害', emoji: '⚡' }
+        };
+
+        const EQUIP_TYPES = {
+            WEAPON: { name: '武器', slot: 'weapon' },
+            ARMOR: { name: '防具', slot: 'armor' },
+            HORSE_PLUS: { name: '+1马', slot: 'horsePlus' },
+            HORSE_MINUS: { name: '-1马', slot: 'horseMinus' }
+        };
+
+        const GENERALS = [
+            { name: '刘备', emoji: '👑', hp: 4, skill: '仁德', desc: '出牌阶段可将两张手牌当【桃】使用' },
+            { name: '关羽', emoji: '🔴', hp: 4, skill: '武圣', desc: '可将红色牌当【杀】使用' },
+            { name: '张飞', emoji: '🐍', hp: 4, skill: '咆哮', desc: '出牌阶段使用【杀】无次数限制' },
+            { name: '赵云', emoji: '⚪', hp: 4, skill: '龙胆', desc: '【杀】可当【闪】，【闪】可当【杀】' },
+            { name: '曹操', emoji: '🎭', hp: 4, skill: '奸雄', desc: '受到伤害后可获得对你造成伤害的牌' },
+            { name: '司马懿', emoji: '🌑', hp: 3, skill: '反馈', desc: '受到伤害后可摸一张牌' },
+            { name: '吕布', emoji: '🔱', hp: 5, skill: '无双', desc: '【杀】需要两张【闪】才能抵消' },
+            { name: '貂蝉', emoji: '💃', hp: 3, skill: '闭月', desc: '结束阶段可摸一张牌' }
+        ];
+
+        const ROLES = {
+            ZHU: { name: '主公', color: 'role-zhu' },
+            ZHONG: { name: '忠臣', color: 'role-zhong' },
+            FAN: { name: '反贼', color: 'role-fan' },
+            NEI: { name: '内奸', color: 'role-nei' }
+        };
+
+        // ==================== 游戏类 ====================
+        class SanGuoSha {
+            constructor() {
+                this.players = [];
+                this.deck = [];
+                this.discardPile = [];
+                this.currentPlayerIndex = 0;
+                this.round = 1;
+                this.phase = '等待开始';
+                this.selectedCard = null;
+                this.pendingAction = null;
+                this.gameOver = false;
+                this.humanPlayer = null;
+                this.shanRequired = 1;
+                this.canUseMultipleSha = false;
+            }
+
+            // 初始化牌堆
+            initDeck() {
+                this.deck = [];
+                const suitKeys = Object.keys(SUITS);
+
+                // 生成卡牌
+                for (let i = 0; i < 4; i++) {
+                    for (let r = 0; r < 13; r++) {
+                        const suit = SUITS[suitKeys[i]];
+                        const rank = RANKS[r];
+                        let type = null;
+
+                        // 根据花色点数分配卡牌（简化版）
+                        if (rank === 'A' || rank === '9' || rank === '10') type = 'SHA';
+                        else if (rank === '2' || rank === 'J') type = 'SHAN';
+                        else if (rank === '3' || rank === 'Q') type = 'TAO';
+                        else if (rank === '4') type = 'JIU';
+                        else if (rank === '5') type = 'JUEDOU';
+                        else if (rank === '6') type = 'GUOCHAI';
+                        else if (rank === '7') type = 'SHUNSHOU';
+                        else if (rank === '8') type = 'WUZHONG';
+                        else if (rank === 'K') type = 'NANMAN';
+                        else if (rank === 'Q') type = 'WANJIAN';
+
+                        if (type) {
+                            this.deck.push({
+                                id: Math.random().toString(36).substr(2, 9),
+                                type,
+                                suit,
+                                rank,
+                                name: CARD_TYPES[type].name,
+                                cardType: CARD_TYPES[type].type,
+                                desc: CARD_TYPES[type].desc,
+                                emoji: CARD_TYPES[type].emoji
+                            });
+                        }
+                    }
+                }
+
+                // 添加装备牌和延时锦囊
+                const extraCards = [
+                    { type: 'TAOYUAN', suit: SUITS.HEARTS, rank: 'A' },
+                    { type: 'WUGU', suit: SUITS.HEARTS, rank: '2' },
+                    { type: 'LEBU', suit: SUITS.HEARTS, rank: '6' },
+                    { type: 'LEBU', suit: SUITS.SPADES, rank: '6' },
+                    { type: 'SHANDIAN', suit: SUITS.SPADES, rank: 'A' },
+                    { type: 'SHANDIAN', suit: SUITS.CLUBS, rank: 'Q' }
+                ];
+
+                extraCards.forEach(c => {
+                    this.deck.push({
+                        id: Math.random().toString(36).substr(2, 9),
+                        type: c.type,
+                        suit: c.suit,
+                        rank: c.rank,
+                        name: CARD_TYPES[c.type].name,
+                        cardType: CARD_TYPES[c.type].type,
+                        desc: CARD_TYPES[c.type].desc,
+                        emoji: CARD_TYPES[c.type].emoji
+                    });
+                });
+
+                // 添加装备牌
+                const equips = [
+                    { name: '诸葛连弩', type: 'WEAPON', subType: 'weapon', range: 1, desc: '出牌阶段可使用任意张【杀】' },
+                    { name: '青釭剑', type: 'WEAPON', subType: 'weapon', range: 2, desc: '【杀】无视防具' },
+                    { name: '青龙偃月刀', type: 'WEAPON', subType: 'weapon', range: 3, desc: '【杀】被闪后可继续出杀' },
+                    { name: '八卦阵', type: 'ARMOR', subType: 'armor', desc: '需出闪时可判定，红色视为打出闪' },
+                    { name: '仁王盾', type: 'ARMOR', subType: 'armor', desc: '黑色【杀】对你无效' },
+                    { name: '赤兔', type: 'HORSE_MINUS', subType: 'horseMinus', desc: '攻击距离+1' },
+                    { name: '的卢', type: 'HORSE_PLUS', subType: 'horsePlus', desc: '防御距离+1' }
+                ];
+
+                equips.forEach(e => {
+                    const suitKeys = Object.keys(SUITS);
+                    const suit = SUITS[suitKeys[Math.floor(Math.random() * suitKeys.length)]];
+                    this.deck.push({
+                        id: Math.random().toString(36).substr(2, 9),
+                        type: 'EQUIP',
+                        name: e.name,
+                        suit,
+                        rank: RANKS[Math.floor(Math.random() * RANKS.length)],
+                        cardType: 'equip',
+                        equipType: e.subType,
+                        range: e.range || 0,
+                        desc: e.desc,
+                        emoji: e.type === 'WEAPON' ? '⚔️' : e.type === 'ARMOR' ? '🛡️' : '🐴'
+                    });
+                });
+
+                this.shuffleDeck();
+            }
+
+            shuffleDeck() {
+                for (let i = this.deck.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [this.deck[i], this.deck[j]] = [this.deck[j], this.deck[i]];
+                }
+            }
+
+            drawCard(count = 1) {
+                const cards = [];
+                for (let i = 0; i < count; i++) {
+                    if (this.deck.length === 0) {
+                        if (this.discardPile.length === 0) break;
+                        this.deck = [...this.discardPile];
+                        this.discardPile = [];
+                        this.shuffleDeck();
+                        this.log('牌堆已洗牌', 'system');
+                    }
+                    if (this.deck.length > 0) {
+                        cards.push(this.deck.pop());
+                    }
+                }
+                return cards;
+            }
+
+            // 初始化玩家
+            initPlayers() {
+                this.players = [];
+                const roleOrder = ['ZHU', 'FAN', 'ZHONG', 'NEI'];
+                const shuffledRoles = this.shuffleArray([...roleOrder]);
+                const shuffledGenerals = this.shuffleArray([...GENERALS]);
+
+                for (let i = 0; i < 4; i++) {
+                    const general = shuffledGenerals[i];
+                    const maxHp = shuffledRoles[i] === 'ZHU' ? general.hp + 1 : general.hp;
+                    this.players.push({
+                        id: i,
+                        name: `玩家${i + 1}`,
+                        general: general,
+                        role: shuffledRoles[i],
+                        hp: maxHp,
+                        maxHp: maxHp,
+                        hand: [],
+                        equips: { weapon: null, armor: null, horsePlus: null, horseMinus: null },
+                        judgments: [],
+                        isDead: false,
+                        isHuman: i === 0,
+                        shaCount: 0,
+                        jiuUsed: false,
+                        revealed: shuffledRoles[i] === 'ZHU'
+                    });
+                }
+
+                this.humanPlayer = this.players[0];
+                this.humanPlayer.name = '你';
+                this.players[1].name = '电脑1';
+                this.players[2].name = '电脑2';
+                this.players[3].name = '电脑3';
+            }
+
+            shuffleArray(array) {
+                for (let i = array.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [array[i], array[j]] = [array[j], array[i]];
+                }
+                return array;
+            }
+
+            // 开始游戏
+            startGame() {
+                document.getElementById('startModal').classList.add('hidden');
+                this.gameOver = false;
+                this.round = 1;
+                this.initPlayers();
+                this.initDeck();
+
+                // 初始摸牌4张
+                this.players.forEach(p => {
+                    p.hand = this.drawCard(4);
+                });
+
+                this.currentPlayerIndex = 0;
+                this.log('游戏开始！你是主公。', 'system');
+                this.log(`你的身份：主公 | 武将：${this.humanPlayer.general.name}`, 'system');
+                this.updateUI();
+                this.startTurn();
+            }
+
+            restartGame() {
+                document.getElementById('gameOverModal').classList.add('hidden');
+                this.startGame();
+            }
+
+            // 回合开始
+            startTurn() {
+                if (this.gameOver) return;
+
+                const player = this.players[this.currentPlayerIndex];
+                if (player.isDead) {
+                    this.nextTurn();
+                    return;
+                }
+
+                player.shaCount = 0;
+                player.jiuUsed = false;
+                this.selectedCard = null;
+                this.pendingAction = null;
+
+                this.phase = '回合开始';
+                this.updateUI();
+
+                setTimeout(() => {
+                    this.phase = '判定阶段';
+                    this.updateUI();
+                    this.judgmentPhase(player);
+                }, 800);
+            }
+
+            // 判定阶段
+            judgmentPhase(player) {
+                if (player.judgments.length === 0) {
+                    this.drawPhase(player);
+                    return;
+                }
+
+                const judgments = [...player.judgments];
+                player.judgments = [];
+
+                const processJudgment = (index) => {
+                    if (index >= judgments.length) {
+                        this.drawPhase(player);
+                        return;
+                    }
+
+                    const card = judgments[index];
+                    const judgeCard = this.drawCard(1)[0];
+                    this.discardPile.push(judgeCard);
+                    this.log(`${player.name}判定【${card.name}】，判定牌：${judgeCard.suit.name}${judgeCard.rank} ${judgeCard.name}`, 'card');
+
+                    let effective = false;
+                    if (card.type === 'LEBU') {
+                        effective = judgeCard.suit.color !== 'hearts' && judgeCard.suit.color !== 'diamonds';
+                        if (effective) {
+                            this.log(`${player.name}乐不思蜀生效，跳过出牌阶段`, 'card');
+                            player.skipPlay = true;
+                        } else {
+                            this.log(`${player.name}乐不思蜀失效`, 'card');
+                            player.skipPlay = false;
+                        }
+                    } else if (card.type === 'SHANDIAN') {
+                        const isSpade = judgeCard.suit.color === 'spades';
+                        const rankVal = this.rankValue(judgeCard.rank);
+                        effective = isSpade && rankVal >= 2 && rankVal <= 9;
+                        if (effective) {
+                            this.log(`${player.name}闪电命中，受到3点雷电伤害！`, 'attack');
+                            this.damagePlayer(player, 3, null, 'lightning');
+                        } else {
+                            this.log(`${player.name}闪电未命中，传递给下家`, 'card');
+                            const next = this.getNextAlivePlayer(player);
+                            if (next) next.judgments.push(card);
+                        }
+                    }
+
+                    this.discardPile.push(card);
+                    this.updateUI();
+
+                    if (!player.isDead) {
+                        setTimeout(() => processJudgment(index + 1), 800);
+                    }
+                };
+
+                processJudgment(0);
+            }
+
+            rankValue(rank) {
+                if (rank === 'A') return 1;
+                if (rank === 'J') return 11;
+                if (rank === 'Q') return 12;
+                if (rank === 'K') return 13;
+                return parseInt(rank);
+            }
+
+            // 摸牌阶段
+            drawPhase(player) {
+                if (player.isDead) {
+                    this.nextTurn();
+                    return;
+                }
+
+                this.phase = '摸牌阶段';
+                this.updateUI();
+                const cards = this.drawCard(2);
+                player.hand.push(...cards);
+                this.log(`${player.name}摸了${cards.length}张牌`, 'card');
+                this.updateUI();
+
+                setTimeout(() => {
+                    if (player.skipPlay) {
+                        player.skipPlay = false;
+                        this.discardPhase(player);
+                    } else {
+                        this.playPhase(player);
+                    }
+                }, 800);
+            }
+
+            // 出牌阶段
+            playPhase(player) {
+                if (player.isDead) {
+                    this.nextTurn();
+                    return;
+                }
+
+                this.phase = '出牌阶段';
+                this.updateUI();
+
+                if (player.isHuman) {
+                    this.log('轮到你的出牌阶段', 'system');
+                    this.updateHumanUI();
+                } else {
+                    this.aiPlay(player);
+                }
+            }
+
+            // 弃牌阶段
+            discardPhase(player) {
+                if (player.isDead) {
+                    this.nextTurn();
+                    return;
+                }
+
+                this.phase = '弃牌阶段';
+                this.updateUI();
+
+                const excess = player.hand.length - player.hp;
+                if (excess > 0) {
+                    if (player.isHuman) {
+                        this.log(`你需要弃置${excess}张牌`, 'system');
+                        this.pendingAction = { type: 'discard', count: excess };
+                        this.updateHumanUI();
+                        return;
+                    } else {
+                        // AI弃牌：保留桃、闪、杀等有用牌
+                        const toDiscard = this.aiChooseDiscard(player, excess);
+                        toDiscard.forEach(card => {
+                            this.removeFromHand(player, card);
+                            this.discardPile.push(card);
+                        });
+                        this.log(`${player.name}弃置了${toDiscard.length}张牌`, 'card');
+                    }
+                }
+
+                setTimeout(() => this.endPhase(player), 800);
+            }
+
+            // 结束阶段
+            endPhase(player) {
+                if (player.isDead) {
+                    this.nextTurn();
+                    return;
+                }
+
+                this.phase = '结束阶段';
+                this.updateUI();
+
+                // 貂蝉闭月
+                if (player.general.name === '貂蝉') {
+                    const card = this.drawCard(1)[0];
+                    if (card) {
+                        player.hand.push(card);
+                        this.log(`${player.name}发动【闭月】摸了一张牌`, 'card');
+                    }
+                }
+
+                setTimeout(() => this.nextTurn(), 1000);
+            }
+
+            // 下一回合
+            nextTurn() {
+                if (this.gameOver) return;
+
+                do {
+                    this.currentPlayerIndex = (this.currentPlayerIndex + 1) % this.players.length;
+                    if (this.currentPlayerIndex === 0) this.round++;
+                } while (this.players[this.currentPlayerIndex].isDead && !this.gameOver);
+
+                if (!this.gameOver) {
+                    this.startTurn();
+                }
+            }
+
+            // AI出牌
+            async aiPlay(player) {
+                let actions = 0;
+                const maxActions = 20;
+
+                while (actions < maxActions && !player.isDead && !this.gameOver) {
+                    const playable = this.getPlayableCards(player);
+                    if (playable.length === 0) break;
+
+                    // 优先使用桃、酒、无中生有、五谷丰登、桃园结义
+                    const priorityCards = playable.filter(c =>
+                        c.type === 'TAO' || c.type === 'JIU' || c.type === 'WUZHONG' ||
+                        c.type === 'WUGU' || c.type === 'TAOYUAN'
+                    );
+
+                    // 然后使用装备
+                    const equipCards = playable.filter(c => c.cardType === 'equip');
+
+                    // 然后使用其他牌
+                    const otherCards = playable.filter(c =>
+                        !priorityCards.includes(c) && !equipCards.includes(c)
+                    );
+
+                    let card = null;
+                    if (priorityCards.length > 0) {
+                        card = priorityCards[0];
+                    } else if (equipCards.length > 0) {
+                        card = equipCards[0];
+                    } else if (otherCards.length > 0) {
+                        card = this.aiChooseAttackCard(player, otherCards);
+                    }
+
+                    if (!card) break;
+
+                    const result = await this.playCard(player, card);
+                    if (!result) break;
+
+                    actions++;
+                    await this.delay(800);
+                }
+
+                if (!player.isDead && !this.gameOver) {
+                    this.discardPhase(player);
+                }
+            }
+
+            aiChooseAttackCard(player, cards) {
+                // 选择最优攻击牌
+                const sha = cards.find(c => c.type === 'SHA');
+                const juedou = cards.find(c => c.type === 'JUEDOU');
+                const guochai = cards.find(c => c.type === 'GUOCHAI');
+                const shunshou = cards.find(c => c.type === 'SHUNSHOU');
+                const nanman = cards.find(c => c.type === 'NANMAN');
+                const wanjian = cards.find(c => c.type === 'WANJIAN');
+
+                const enemies = this.getEnemies(player);
+
+                if (nanman && enemies.length > 0) return nanman;
+                if (wanjian && enemies.length > 0) return wanjian;
+                if (sha && enemies.some(e => this.inAttackRange(player, e))) return sha;
+                if (juedou && enemies.length > 0) return juedou;
+                if (guochai && enemies.length > 0) return guochai;
+                if (shunshou && enemies.some(e => this.inAttackRange(player, e))) return shunshou;
+
+                return cards[0];
+            }
+
+            // 获取可出的牌
+            getPlayableCards(player) {
+                return player.hand.filter(card => this.canPlayCard(player, card));
+            }
+
+            canPlayCard(player, card) {
+                if (card.cardType === 'basic') {
+                    if (card.type === 'SHA') {
+                        if (player.general.name === '张飞' || player.equips.weapon?.name === '诸葛连弩') {
+                            return true;
+                        }
+                        return player.shaCount < 1;
+                    }
+                    if (card.type === 'TAO') return player.hp < player.maxHp;
+                    if (card.type === 'SHAN') return false;
+                    if (card.type === 'JIU') return !player.jiuUsed;
+                    return true;
+                }
+                if (card.cardType === 'trick') {
+                    if (card.type === 'JUEDOU' || card.type === 'GUOCHAI' || card.type === 'SHUNSHOU') {
+                        return this.getOtherPlayers(player).length > 0;
+                    }
+                    return true;
+                }
+                if (card.cardType === 'delay') {
+                    return !player.judgments.some(j => j.type === card.type);
+                }
+                if (card.cardType === 'equip') {
+                    const current = player.equips[card.equipType];
+                    return !current || current.name !== card.name;
+                }
+                return false;
+            }
+
+            // 出牌
+            async playCard(player, card, target = null) {
+                if (!this.canPlayCard(player, card)) return false;
+
+                this.log(`${player.name}使用了【${card.name}】${target ? '→ ' + target.name : ''}`, 'card');
+                this.removeFromHand(player, card);
+
+                // 曹操奸雄：记录本回合伤害牌
+                this.lastDamageCard = card;
+
+                switch (card.type) {
+                    case 'SHA':
+                        return await this.useSha(player, card, target);
+                    case 'TAO':
+                        this.healPlayer(player, 1);
+                        this.discardPile.push(card);
+                        return true;
+                    case 'JIU':
+                        player.jiuUsed = true;
+                        this.discardPile.push(card);
+                        return true;
+                    case 'WUZHONG':
+                        const drawCards = this.drawCard(2);
+                        player.hand.push(...drawCards);
+                        this.discardPile.push(card);
+                        this.log(`${player.name}摸了${drawCards.length}张牌`, 'card');
+                        return true;
+                    case 'WUGU':
+                        this.discardPile.push(card);
+                        this.players.filter(p => !p.isDead).forEach(p => {
+                            const c = this.drawCard(1)[0];
+                            if (c) {
+                                p.hand.push(c);
+                                this.log(`${p.name}从五谷丰登中摸了1张牌`, 'card');
+                            }
+                        });
+                        return true;
+                    case 'TAOYUAN':
+                        this.discardPile.push(card);
+                        this.players.filter(p => !p.isDead).forEach(p => {
+                            if (p.hp < p.maxHp) {
+                                this.healPlayer(p, 1);
+                            }
+                        });
+                        return true;
+                    case 'JUEDOU':
+                        return await this.useJuedou(player, card, target);
+                    case 'GUOCHAI':
+                        return await this.useGuochai(player, card, target);
+                    case 'SHUNSHOU':
+                        return await this.useShunshou(player, card, target);
+                    case 'NANMAN':
+                        return await this.useNanman(player, card);
+                    case 'WANJIAN':
+                        return await this.useWanjian(player, card);
+                    case 'LEBU':
+                    case 'SHANDIAN':
+                        target.judgments.push(card);
+                        this.log(`${card.name}被放置在了${target.name}的判定区`, 'card');
+                        return true;
+                    case 'EQUIP':
+                        return this.useEquip(player, card);
+                    default:
+                        this.discardPile.push(card);
+                        return true;
+                }
+            }
+
+            // 使用杀
+            async useSha(player, card, target) {
+                if (!target) {
+                    if (player.isHuman) {
+                        this.pendingAction = { type: 'sha', card };
+                        this.log('请选择【杀】的目标', 'system');
+                        this.updateHumanUI();
+                        return 'pending';
+                    }
+                    target = this.aiChooseTarget(player, 'sha');
+                    if (!target) {
+                        player.hand.push(card);
+                        return false;
+                    }
+                }
+
+                if (!this.inAttackRange(player, target)) {
+                    this.log('目标不在攻击范围内', 'system');
+                    if (player.isHuman) {
+                        player.hand.push(card);
+                        return false;
+                    }
+                    target = this.aiChooseTarget(player, 'sha');
+                    if (!target || !this.inAttackRange(player, target)) {
+                        player.hand.push(card);
+                        return false;
+                    }
+                }
+
+                player.shaCount++;
+                this.discardPile.push(card);
+                this.shanRequired = player.general.name === '吕布' ? 2 : 1;
+
+                this.log(`${player.name}对${target.name}使用了【杀】`, 'attack');
+
+                const dodged = await this.askForShan(target, player);
+                if (!dodged) {
+                    let damage = 1;
+                    if (player.jiuUsed) {
+                        damage++;
+                        player.jiuUsed = false;
+                        this.log(`${player.name}的酒杀生效，伤害+1`, 'attack');
+                    }
+                    this.damagePlayer(target, damage, player, card);
+                }
+
+                this.shanRequired = 1;
+                return true;
+            }
+
+            // 请求出闪
+            async askForShan(player, attacker) {
+                // 仁王盾：黑色杀无效
+                if (player.equips.armor?.name === '仁王盾') {
+                    const lastSha = this.discardPile[this.discardPile.length - 1];
+                    if (lastSha && lastSha.type === 'SHA' &&
+                        (lastSha.suit.color === 'spades' || lastSha.suit.color === 'clubs')) {
+                        this.log(`${player.name}的【仁王盾】抵挡了黑色【杀】`, 'card');
+                        return true;
+                    }
+                }
+
+                // 八卦阵判定
+                if (player.equips.armor?.name === '八卦阵') {
+                    const judgeCard = this.drawCard(1)[0];
+                    this.discardPile.push(judgeCard);
+                    this.log(`${player.name}发动【八卦阵】判定：${judgeCard.suit.name}${judgeCard.rank}`, 'card');
+                    if (judgeCard.suit.color === 'hearts' || judgeCard.suit.color === 'diamonds') {
+                        this.log(`${player.name}的【八卦阵】判定成功，视为打出【闪】`, 'card');
+                        return true;
+                    }
+                }
+
+                const shanCards = player.hand.filter(c => c.type === 'SHAN' ||
+                    (c.type === 'SHA' && player.general.name === '赵云'));
+
+                if (shanCards.length >= this.shanRequired) {
+                    for (let i = 0; i < this.shanRequired; i++) {
+                        const shan = shanCards[i];
+                        this.removeFromHand(player, shan);
+                        this.discardPile.push(shan);
+                    }
+                    this.log(`${player.name}打出了${this.shanRequired}张【闪】`, 'card');
+                    return true;
+                }
+
+                return false;
+            }
+
+            // 使用决斗
+            async useJuedou(player, card, target) {
+                if (!target) {
+                    if (player.isHuman) {
+                        this.pendingAction = { type: 'juedou', card };
+                        this.updateHumanUI();
+                        return 'pending';
+                    }
+                    target = this.aiChooseTarget(player, 'juedou');
+                    if (!target) {
+                        player.hand.push(card);
+                        return false;
+                    }
+                }
+
+                this.discardPile.push(card);
+                this.log(`${player.name}向${target.name}发起【决斗】`, 'attack');
+
+                let current = target;
+                let opponent = player;
+
+                while (true) {
+                    const sha = current.hand.find(c => c.type === 'SHA' ||
+                        (c.type === 'SHAN' && current.general.name === '赵云') ||
+                        (c.suit && (c.suit.color === 'hearts' || c.suit.color === 'diamonds') && current.general.name === '关羽'));
+
+                    if (!sha) {
+                        this.log(`${current.name}没有【杀】，受到1点伤害`, 'attack');
+                        this.damagePlayer(current, 1, opponent, card);
+                        break;
+                    }
+
+                    this.removeFromHand(current, sha);
+                    this.discardPile.push(sha);
+                    this.log(`${current.name}打出了一张【杀】`, 'card');
+
+                    [current, opponent] = [opponent, current];
+                }
+
+                return true;
+            }
+
+            // 使用过河拆桥
+            async useGuochai(player, card, target) {
+                if (!target) {
+                    if (player.isHuman) {
+                        this.pendingAction = { type: 'guochai', card };
+                        this.updateHumanUI();
+                        return 'pending';
+                    }
+                    target = this.aiChooseTarget(player, 'guochai');
+                    if (!target) {
+                        player.hand.push(card);
+                        return false;
+                    }
+                }
+
+                this.discardPile.push(card);
+                const targetCards = [...target.hand, ...Object.values(target.equips).filter(Boolean), ...target.judgments];
+
+                if (targetCards.length === 0) {
+                    this.log(`${target.name}没有牌可拆`, 'system');
+                    return true;
+                }
+
+                let toRemove;
+                if (player.isHuman) {
+                    this.pendingAction = { type: 'removeCard', player: target, source: 'guochai' };
+                    this.updateHumanUI();
+                    return 'pending';
+                } else {
+                    toRemove = this.aiChooseCardToRemove(target, targetCards);
+                }
+
+                this.removeCardFromPlayer(target, toRemove);
+                this.discardPile.push(toRemove);
+                this.log(`${player.name}拆掉了${target.name}的【${toRemove.name}】`, 'card');
+                return true;
+            }
+
+            // 使用顺手牵羊
+            async useShunshou(player, card, target) {
+                if (!target) {
+                    if (player.isHuman) {
+                        this.pendingAction = { type: 'shunshou', card };
+                        this.updateHumanUI();
+                        return 'pending';
+                    }
+                    target = this.aiChooseTarget(player, 'shunshou');
+                    if (!target) {
+                        player.hand.push(card);
+                        return false;
+                    }
+                }
+
+                if (!this.inAttackRange(player, target)) {
+                    this.log('目标不在攻击范围内', 'system');
+                    if (player.isHuman) {
+                        player.hand.push(card);
+                        return false;
+                    }
+                    target = this.aiChooseTarget(player, 'shunshou');
+                    if (!target || !this.inAttackRange(player, target)) {
+                        player.hand.push(card);
+                        return false;
+                    }
+                }
+
+                this.discardPile.push(card);
+                const targetCards = [...target.hand, ...Object.values(target.equips).filter(Boolean), ...target.judgments];
+
+                if (targetCards.length === 0) {
+                    this.log(`${target.name}没有牌可牵`, 'system');
+                    return true;
+                }
+
+                let toSteal;
+                if (player.isHuman) {
+                    this.pendingAction = { type: 'stealCard', player: target, source: 'shunshou' };
+                    this.updateHumanUI();
+                    return 'pending';
+                } else {
+                    toSteal = this.aiChooseCardToRemove(target, targetCards);
+                }
+
+                this.removeCardFromPlayer(target, toSteal);
+                player.hand.push(toSteal);
+                this.log(`${player.name}从${target.name}处牵走了【${toSteal.name}】`, 'card');
+                return true;
+            }
+
+            // 使用南蛮入侵
+            async useNanman(player, card) {
+                this.discardPile.push(card);
+                const targets = this.getOtherPlayers(player);
+
+                for (const target of targets) {
+                    if (target.isDead) continue;
+                    this.log(`${target.name}需要打出一张【杀】`, 'system');
+
+                    const sha = target.hand.find(c => c.type === 'SHA' ||
+                        (c.type === 'SHAN' && target.general.name === '赵云') ||
+                        (c.suit && (c.suit.color === 'hearts' || c.suit.color === 'diamonds') && target.general.name === '关羽'));
+
+                    if (sha) {
+                        this.removeFromHand(target, sha);
+                        this.discardPile.push(sha);
+                        this.log(`${target.name}打出了【杀】`, 'card');
+                    } else {
+                        this.log(`${target.name}没有【杀】，受到1点伤害`, 'attack');
+                        this.damagePlayer(target, 1, player, card);
+                        if (this.gameOver) break;
+                    }
+                    await this.delay(500);
+                }
+
+                return true;
+            }
+
+            // 使用万箭齐发
+            async useWanjian(player, card) {
+                this.discardPile.push(card);
+                const targets = this.getOtherPlayers(player);
+
+                for (const target of targets) {
+                    if (target.isDead) continue;
+                    this.log(`${target.name}需要打出一张【闪】`, 'system');
+
+                    const shan = target.hand.find(c => c.type === 'SHAN' ||
+                        (c.type === 'SHA' && target.general.name === '赵云'));
+
+                    if (shan) {
+                        this.removeFromHand(target, shan);
+                        this.discardPile.push(shan);
+                        this.log(`${target.name}打出了【闪】`, 'card');
+                    } else {
+                        this.log(`${target.name}没有【闪】，受到1点伤害`, 'attack');
+                        this.damagePlayer(target, 1, player, card);
+                        if (this.gameOver) break;
+                    }
+                    await this.delay(500);
+                }
+
+                return true;
+            }
+
+            // 使用装备
+            useEquip(player, card) {
+                const slot = card.equipType;
+                const old = player.equips[slot];
+                if (old) {
+                    this.discardPile.push(old);
+                    this.log(`${player.name}替换了装备【${old.name}】`, 'card');
+                }
+                player.equips[slot] = card;
+                this.log(`${player.name}装备了【${card.name}】`, 'card');
+                return true;
+            }
+
+            // 伤害
+            damagePlayer(player, amount, source, damageCard) {
+                if (player.isDead) return;
+
+                player.hp -= amount;
+                this.log(`${player.name}受到${amount}点伤害，剩余体力：${Math.max(0, player.hp)}`, 'attack');
+
+                // 曹操奸雄
+                if (player.general.name === '曹操' && source && damageCard && damageCard.type !== 'lightning') {
+                    const cardToGet = damageCard;
+                    if (cardToGet && !player.hand.includes(cardToGet) && !this.deck.includes(cardToGet)) {
+                        player.hand.push(cardToGet);
+                        // 从弃牌堆移除
+                        const idx = this.discardPile.indexOf(cardToGet);
+                        if (idx > -1) this.discardPile.splice(idx, 1);
+                        this.log(`${player.name}发动【奸雄】获得了【${cardToGet.name}】`, 'card');
+                    }
+                }
+
+                // 司马懿反馈
+                if (player.general.name === '司马懿' && source) {
+                    const card = this.drawCard(1)[0];
+                    if (card) {
+                        player.hand.push(card);
+                        this.log(`${player.name}发动【反馈】摸了一张牌`, 'card');
+                    }
+                }
+
+                if (player.hp <= 0) {
+                    this.handleDying(player, source);
+                }
+
+                this.updateUI();
+            }
+
+            // 濒死处理
+            handleDying(player, killer) {
+                this.log(`${player.name}进入濒死状态！`, 'attack');
+
+                // 自动使用桃
+                while (player.hp <= 0 && player.hand.some(c => c.type === 'TAO')) {
+                    const tao = player.hand.find(c => c.type === 'TAO');
+                    this.removeFromHand(player, tao);
+                    this.discardPile.push(tao);
+                    this.healPlayer(player, 1);
+                    this.log(`${player.name}使用【桃】回复1点体力`, 'heal');
+                }
+
+                if (player.hp <= 0) {
+                    player.isDead = true;
+                    this.log(`${player.name}（${player.general.name}）阵亡！`, 'death');
+
+                    // 弃置所有牌
+                    player.hand.forEach(c => this.discardPile.push(c));
+                    Object.values(player.equips).forEach(c => { if (c) this.discardPile.push(c); });
+                    player.judgments.forEach(c => this.discardPile.push(c));
+                    player.hand = [];
+                    player.equips = { weapon: null, armor: null, horsePlus: null, horseMinus: null };
+                    player.judgments = [];
+
+                    this.checkWinCondition(killer);
+                }
+            }
+
+            // 治疗
+            healPlayer(player, amount) {
+                if (player.isDead) return;
+                const oldHp = player.hp;
+                player.hp = Math.min(player.maxHp, player.hp + amount);
+                const healed = player.hp - oldHp;
+                if (healed > 0) {
+                    this.log(`${player.name}回复了${healed}点体力，当前体力：${player.hp}`, 'heal');
+                }
+                this.updateUI();
+            }
+
+            // 检查胜利条件
+            checkWinCondition(killer) {
+                const alive = this.players.filter(p => !p.isDead);
+                const aliveRoles = alive.map(p => p.role);
+                const zhuAlive = aliveRoles.includes('ZHU');
+                const fanAlive = aliveRoles.includes('FAN');
+                const zhongAlive = aliveRoles.includes('ZHONG');
+                const neiAlive = aliveRoles.includes('NEI');
+
+                let winner = null;
+
+                if (!zhuAlive) {
+                    // 主公死亡，反贼胜利，除非内奸是最后击杀者且只剩内奸
+                    if (alive.length === 1 && alive[0].role === 'NEI' && killer && killer.role === 'NEI') {
+                        winner = 'NEI';
+                    } else {
+                        winner = 'FAN';
+                    }
+                } else if (!fanAlive && !neiAlive) {
+                    winner = 'ZHU';
+                } else if (alive.length === 2 && aliveRoles.includes('ZHU') && aliveRoles.includes('NEI')) {
+                    // 主公+内奸存活，游戏继续
+                    return;
+                } else if (alive.length === 1 && alive[0].role === 'NEI') {
+                    winner = 'NEI';
+                }
+
+                if (winner) {
+                    this.gameOver = true;
+                    this.showGameOver(winner);
+                }
+            }
+
+            showGameOver(winner) {
+                const role = ROLES[winner];
+                const title = document.getElementById('gameOverTitle');
+                const text = document.getElementById('gameOverText');
+
+                let resultText = '';
+                if (winner === 'ZHU') {
+                    resultText = '主公阵营（主公+忠臣）获胜！';
+                    title.textContent = '🏆 主公胜利';
+                } else if (winner === 'FAN') {
+                    resultText = '反贼阵营获胜！';
+                    title.textContent = '⚔️ 反贼胜利';
+                } else if (winner === 'NEI') {
+                    resultText = '内奸最终存活，获得胜利！';
+                    title.textContent = '🎭 内奸胜利';
+                }
+
+                const humanRole = ROLES[this.humanPlayer.role].name;
+                const youWin = this.humanPlayer.role === winner ||
+                    (winner === 'ZHU' && (this.humanPlayer.role === 'ZHU' || this.humanPlayer.role === 'ZHONG'));
+
+                text.innerHTML = `${resultText}<br><br>你的身份是：<strong>${humanRole}</strong><br>${youWin ? '🎉 你赢了！' : '😔 你输了。'}`;
+                document.getElementById('gameOverModal').classList.remove('hidden');
+            }
+
+            // AI目标选择
+            aiChooseTarget(player, cardType) {
+                const enemies = this.getEnemies(player).filter(e => !e.isDead);
+                if (enemies.length === 0) return null;
+
+                if (cardType === 'sha' || cardType === 'juedou' || cardType === 'shunshou') {
+                    // 优先选择体力低、手牌少的敌人
+                    enemies.sort((a, b) => a.hp - b.hp || a.hand.length - b.hand.length);
+                    // 顺手牵羊和杀需要距离
+                    if (cardType === 'sha' || cardType === 'shunshou') {
+                        return enemies.find(e => this.inAttackRange(player, e)) || null;
+                    }
+                    return enemies[0];
+                }
+
+                if (cardType === 'guochai') {
+                    enemies.sort((a, b) => b.hand.length - a.hand.length);
+                    return enemies[0];
+                }
+
+                return enemies[0];
+            }
+
+            aiChooseCardToRemove(player, cards) {
+                // 优先拆装备，然后手牌
+                const equips = cards.filter(c => c.cardType === 'equip');
+                if (equips.length > 0) return equips[0];
+
+                const tricks = cards.filter(c => c.cardType === 'trick');
+                if (tricks.length > 0) return tricks[0];
+
+                return cards[Math.floor(Math.random() * cards.length)];
+            }
+
+            aiChooseDiscard(player, count) {
+                // 优先弃无用牌，保留桃、闪、杀
+                const priority = { 'TAO': 100, 'SHAN': 90, 'SHA': 80, 'JIU': 70, 'WUZHONG': 60 };
+                const sorted = [...player.hand].sort((a, b) => (priority[a.type] || 50) - (priority[b.type] || 50));
+                return sorted.slice(0, count);
+            }
+
+            // 获取敌人
+            getEnemies(player) {
+                if (player.role === 'ZHU' || player.role === 'ZHONG') {
+                    return this.players.filter(p => p !== player && (p.role === 'FAN' || p.role === 'NEI'));
+                } else if (player.role === 'FAN') {
+                    return this.players.filter(p => p !== player && (p.role === 'ZHU' || p.role === 'ZHONG'));
+                } else {
+                    // 内奸：前期打强的一方，这里简化为攻击主公和忠臣
+                    return this.players.filter(p => p !== player && p.role !== 'NEI');
+                }
+            }
+
+            getOtherPlayers(player) {
+                return this.players.filter(p => p !== player && !p.isDead);
+            }
+
+            getNextAlivePlayer(player) {
+                let idx = this.players.indexOf(player);
+                for (let i = 1; i <= this.players.length; i++) {
+                    const next = this.players[(idx + i) % this.players.length];
+                    if (!next.isDead) return next;
+                }
+                return null;
+            }
+
+            // 攻击距离
+            inAttackRange(attacker, target) {
+                let distance = 1;
+                const attackerSeat = this.players.indexOf(attacker);
+                const targetSeat = this.players.indexOf(target);
+                const seatDistance = Math.min(
+                    Math.abs(attackerSeat - targetSeat),
+                    this.players.length - Math.abs(attackerSeat - targetSeat)
+                );
+                distance = seatDistance;
+
+                if (attacker.equips.horseMinus) distance--;
+                if (target.equips.horsePlus) distance++;
+
+                const weaponRange = attacker.equips.weapon?.range || 1;
+                return weaponRange >= distance;
+            }
+
+            // 工具函数
+            removeFromHand(player, card) {
+                const idx = player.hand.indexOf(card);
+                if (idx > -1) player.hand.splice(idx, 1);
+            }
+
+            removeCardFromPlayer(player, card) {
+                const handIdx = player.hand.indexOf(card);
+                if (handIdx > -1) {
+                    player.hand.splice(handIdx, 1);
+                    return;
+                }
+
+                for (const slot in player.equips) {
+                    if (player.equips[slot] === card) {
+                        player.equips[slot] = null;
+                        return;
+                    }
+                }
+
+                const judgmentIdx = player.judgments.indexOf(card);
+                if (judgmentIdx > -1) {
+                    player.judgments.splice(judgmentIdx, 1);
+                }
+            }
+
+            delay(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            }
+
+            // 日志
+            log(message, type = 'system') {
+                const logContent = document.getElementById('logContent');
+                const entry = document.createElement('div');
+                entry.className = `log-entry ${type}`;
+                entry.textContent = `[${new Date().toLocaleTimeString('zh-CN', {hour12:false})}] ${message}`;
+                logContent.appendChild(entry);
+                logContent.scrollTop = logContent.scrollHeight;
+            }
+
+            // UI更新
+            updateUI() {
+                document.getElementById('roundInfo').textContent = `回合: ${this.round}`;
+                document.getElementById('phaseInfo').textContent = `阶段: ${this.phase}`;
+                document.getElementById('deckInfo').textContent = `牌堆: ${this.deck.length}`;
+                document.getElementById('phaseIndicator').textContent =
+                    `当前回合：${this.players[this.currentPlayerIndex]?.name || ''} | 阶段：${this.phase}`;
+
+                this.renderPlayers();
+                this.renderJudgments();
+                this.renderHand();
+                this.renderButtons();
+            }
+
+            renderPlayers() {
+                const container = document.getElementById('playersRow');
+                container.innerHTML = '';
+
+                this.players.forEach((player, index) => {
+                    const div = document.createElement('div');
+                    div.className = 'player-card';
+                    if (index === this.currentPlayerIndex && !player.isDead) div.classList.add('active');
+                    if (player.isDead) div.classList.add('dead');
+                    if (player.isHuman) div.classList.add('player-identity-hidden');
+                    if (this.pendingAction && this.pendingAction.type &&
+                        ['sha', 'juedou', 'guochai', 'shunshou'].includes(this.pendingAction.type) &&
+                        player !== this.players[this.currentPlayerIndex] && !player.isDead) {
+                        div.classList.add('targetable');
+                    }
+
+                    div.onclick = () => this.onPlayerClick(player);
+
+                    const roleClass = player.revealed ? ROLES[player.role].color : 'role-zhu';
+                    const roleName = player.revealed ? ROLES[player.role].name : '?';
+                    if (player.isHuman) div.classList.remove('player-identity-hidden');
+
+                    let hpHearts = '';
+                    for (let i = 0; i < player.maxHp; i++) {
+                        hpHearts += `<div class="hp-heart ${i >= player.hp ? 'lost' : ''}"></div>`;
+                    }
+
+                    let equips = '';
+                    Object.values(player.equips).forEach(e => {
+                        if (e) equips += `<span class="equip-tag">${e.emoji}${e.name}</span>`;
+                    });
+
+                    div.innerHTML = `
+                        <div class="player-role ${roleClass}">${roleName}</div>
+                        <div class="player-avatar">${player.general.emoji}</div>
+                        <div class="player-name">${player.general.name}<br><small>${player.name}</small></div>
+                        <div class="player-hp">${hpHearts}</div>
+                        <div class="player-equips">${equips}</div>
+                        <div class="player-hand-count">手牌: ${player.hand.length}张</div>
+                    `;
+
+                    container.appendChild(div);
+                });
+            }
+
+            renderJudgments() {
+                const container = document.getElementById('judgmentArea');
+                container.innerHTML = '';
+
+                this.players.forEach(player => {
+                    player.judgments.forEach(card => {
+                        const div = document.createElement('div');
+                        div.className = 'judgment-card';
+                        div.textContent = `${player.name}\n${card.name}`;
+                        container.appendChild(div);
+                    });
+                });
+            }
+
+            renderHand() {
+                const container = document.getElementById('handCards');
+                container.innerHTML = '';
+
+                const human = this.humanPlayer;
+                if (!human) return;
+
+                human.hand.forEach(card => {
+                    const div = document.createElement('div');
+                    div.className = 'card';
+                    if (this.selectedCard === card) div.classList.add('selected');
+                    if (!this.canPlayCard(human, card)) div.classList.add('unplayable');
+
+                    div.onclick = () => this.onCardClick(card);
+
+                    div.innerHTML = `
+                        <div class="card-suit suit-${card.suit.color}">${card.suit.symbol}${card.rank}</div>
+                        <div class="card-name">${card.emoji}<br>${card.name}</div>
+                        <div class="card-type">${card.cardType === 'basic' ? '基本' : card.cardType === 'trick' ? '锦囊' : card.cardType === 'delay' ? '延时' : '装备'}</div>
+                    `;
+
+                    container.appendChild(div);
+                });
+            }
+
+            renderButtons() {
+                const container = document.getElementById('actionButtons');
+                container.innerHTML = '';
+
+                const human = this.humanPlayer;
+                const isHumanTurn = human && this.players[this.currentPlayerIndex] === human && !human.isDead;
+
+                if (this.gameOver) {
+                    container.innerHTML = '<button class="btn btn-primary" onclick="game.restartGame()">再来一局</button>';
+                    return;
+                }
+
+                if (this.pendingAction) {
+                    if (this.pendingAction.type === 'discard') {
+                        container.innerHTML = `<span style="color:#c9a227">请选择${this.pendingAction.count}张牌弃置</span>`;
+                    } else if (this.pendingAction.type === 'removeCard' || this.pendingAction.type === 'stealCard') {
+                        container.innerHTML = `<span style="color:#c9a227">请选择目标的一张牌</span>`;
+                    } else {
+                        container.innerHTML = '<button class="btn btn-secondary" onclick="game.cancelAction()">取消</button>';
+                    }
+                    return;
+                }
+
+                if (isHumanTurn && this.phase === '出牌阶段') {
+                    container.innerHTML = `
+                        <button class="btn btn-primary" onclick="game.useSelectedCard()" id="useBtn" disabled>使用</button>
+                        <button class="btn btn-danger" onclick="game.endPlayPhase()">结束出牌</button>
+                    `;
+                } else if (isHumanTurn && this.phase === '弃牌阶段') {
+                    container.innerHTML = '<span style="color:#c9a227">请选择要弃置的牌</span>';
+                } else {
+                    container.innerHTML = '<button class="btn btn-primary" onclick="game.startGame()">重新开始</button>';
+                }
+            }
+
+            updateHumanUI() {
+                this.updateUI();
+            }
+
+            // 玩家交互
+            onCardClick(card) {
+                const human = this.humanPlayer;
+                if (!human || human.isDead) return;
+
+                if (this.pendingAction && this.pendingAction.type === 'discard') {
+                    // 弃牌选择
+                    const selectedCards = Array.from(document.querySelectorAll('.card.selected')).map(el => {
+                        // 找到对应的card对象
+                        const index = Array.from(document.getElementById('handCards').children).indexOf(el);
+                        return human.hand[index];
+                    });
+
+                    if (selectedCards.includes(card)) {
+                        // 取消选择
+                    } else {
+                        // 重新选择
+                    }
+
+                    this.selectedCard = card;
+                    this.updateUI();
+
+                    // 简单处理：点击即弃置
+                    if (this.pendingAction.type === 'discard') {
+                        this.removeFromHand(human, card);
+                        this.discardPile.push(card);
+                        this.log(`${human.name}弃置了【${card.name}】`, 'card');
+                        this.pendingAction.count--;
+                        this.selectedCard = null;
+
+                        if (this.pendingAction.count <= 0) {
+                            this.pendingAction = null;
+                            this.endPhase(human);
+                        }
+                        this.updateUI();
+                    }
+                    return;
+                }
+
+                if (this.phase !== '出牌阶段' || !this.canPlayCard(human, card)) return;
+
+                if (this.selectedCard === card) {
+                    this.selectedCard = null;
+                } else {
+                    this.selectedCard = card;
+                }
+                this.updateUI();
+
+                const useBtn = document.getElementById('useBtn');
+                if (useBtn) useBtn.disabled = !this.selectedCard;
+            }
+
+            onPlayerClick(player) {
+                if (!this.pendingAction) return;
+
+                const human = this.humanPlayer;
+                const action = this.pendingAction;
+
+                if (action.type === 'sha') {
+                    if (player === human || player.isDead) return;
+                    if (!this.inAttackRange(human, player)) {
+                        this.log('目标不在攻击范围内', 'system');
+                        return;
+                    }
+                    this.pendingAction = null;
+                    this.useSha(human, action.card, player);
+                } else if (action.type === 'juedou') {
+                    if (player === human || player.isDead) return;
+                    this.pendingAction = null;
+                    this.useJuedou(human, action.card, player);
+                } else if (action.type === 'guochai') {
+                    if (player === human || player.isDead) return;
+                    this.pendingAction = null;
+                    this.useGuochai(human, action.card, player);
+                } else if (action.type === 'shunshou') {
+                    if (player === human || player.isDead) return;
+                    if (!this.inAttackRange(human, player)) {
+                        this.log('目标不在攻击范围内', 'system');
+                        return;
+                    }
+                    this.pendingAction = null;
+                    this.useShunshou(human, action.card, player);
+                } else if (action.type === 'removeCard' || action.type === 'stealCard') {
+                    const allCards = [...action.player.hand, ...Object.values(action.player.equips).filter(Boolean), ...action.player.judgments];
+                    if (!allCards.includes(player)) {
+                        // player参数这里传的是被点击的card对象
+                    }
+                }
+            }
+
+            useSelectedCard() {
+                const human = this.humanPlayer;
+                if (!this.selectedCard || !human) return;
+
+                const card = this.selectedCard;
+                this.selectedCard = null;
+
+                if (card.type === 'SHA' || card.type === 'JUEDOU' || card.type === 'GUOCHAI' ||
+                    card.type === 'SHUNSHOU' || card.type === 'LEBU' || card.type === 'SHANDIAN') {
+                    // 这些牌需要目标
+                    if (card.type === 'LEBU' || card.type === 'SHANDIAN') {
+                        // 延时锦囊对自己或他人
+                        this.playCard(human, card, human);
+                    } else {
+                        // 其他需要选择目标
+                        // 已经在playCard中处理pending
+                        this.playCard(human, card);
+                    }
+                } else {
+                    this.playCard(human, card);
+                }
+
+                this.updateUI();
+            }
+
+            cancelAction() {
+                this.pendingAction = null;
+                this.selectedCard = null;
+                this.updateUI();
+            }
+
+            endPlayPhase() {
+                const human = this.humanPlayer;
+                if (human && this.players[this.currentPlayerIndex] === human) {
+                    this.selectedCard = null;
+                    this.pendingAction = null;
+                    this.discardPhase(human);
+                }
+            }
+        }
+
+        // 启动游戏
+        const game = new SanGuoSha();
+
+        window.onload = () => {
+            document.getElementById('startModal').classList.remove('hidden');
+            game.updateUI();
+        };
+    </script>
+</body>
+</html>
